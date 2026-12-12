@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>익명 앙케트 게임</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background: radial-gradient(circle at top, #383859 0%, #232336 100%);
+            color: #ffffff;
+            text-align: center;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            padding: 32px 14px 48px;
+        }
+        .box {
+            max-width: 580px;
+            margin: 0 auto;
+            padding: 28px 22px;
+            border-radius: 20px;
+            background: rgba(58, 58, 84, 0.96);
+            border: 1px solid rgba(184, 175, 255, 0.16);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+            animation: fadeUp 0.24s ease;
+        }
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .title-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .title-row h1 {
+            margin: 0;
+            font-size: 26px;
+            letter-spacing: -0.4px;
+        }
+        h2 {
+            margin: 8px 0;
+            font-size: 21px;
+        }
+        .highlight {
+            color: #b8afff;
+        }
+        input[type="text"], input[type="number"], select, textarea {
+            padding: 12px 14px;
+            font-size: 15px;
+            border: 1.5px solid transparent;
+            border-radius: 10px;
+            background: #27273b;
+            color: #ffffff;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+            border-color: #9c8eff;
+            box-shadow: 0 0 0 3px rgba(124, 108, 240, 0.2);
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            margin-top: 10px;
+        }
+        textarea {
+            resize: none;
+            height: 82px;
+            font-family: inherit;
+            line-height: 1.45;
+        }
+        input::placeholder, textarea::placeholder {
+            color: #9c9cc0;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 15px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #8676ff 0%, #6b59e6 100%);
+            color: white;
+            cursor: pointer;
+            margin-top: 14px;
+            font-weight: bold;
+            transition: transform 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
+            box-shadow: 0 4px 14px rgba(107, 89, 230, 0.35);
+        }
+        button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            filter: brightness(1.06);
+        }
+        button:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .setting-panel {
+            background: #27273b;
+            border-radius: 14px;
+            padding: 16px;
+            margin: 18px 0;
+            text-align: left;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+        .setting-row:last-child {
+            margin-bottom: 0;
+        }
+        .mode-desc {
+            font-size: 13px;
+            color: #c2baff;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            text-align: center;
+        }
+        .player-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin: 14px 0;
+        }
+        .player-badge {
+            background: #4b4b6e;
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .player-badge.me {
+            border: 1.5px solid #c2baff;
+            background: #575485;
+        }
+        .timer-badge {
+            display: inline-block;
+            background: #ff6b81;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 7px 18px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 14px rgba(255, 107, 129, 0.3);
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .timer-badge.urgent {
+            background: #ff2e55;
+            animation: pulseShake 0.45s infinite alternate;
+        }
+        @keyframes pulseShake {
+            0% {
+                transform: scale(1) rotate(-1deg);
+            }
+            100% {
+                transform: scale(1.06) rotate(1deg);
+            }
+        }
+        .mode-tag {
+            display: inline-block;
+            background: #27273b;
+            color: #c2baff;
+            padding: 5px 13px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .question-card {
+            background: #27273b;
+            padding: 20px 18px;
+            border-radius: 14px;
+            margin: 16px 0;
+            font-size: 19px;
+            font-weight: bold;
+            color: #dfd8ff;
+            line-height: 1.5;
+            border-left: 4px solid #8676ff;
+        }
+        .candidate-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin: 12px 0;
+        }
+        .candidate-btn {
+            background: #27273b;
+            color: #ffffff;
+            border: 1.5px solid #5a5a85;
+            padding: 9px 15px;
+            border-radius: 999px;
+            font-size: 14px;
+            margin-top: 0;
+            box-shadow: none;
+        }
+        .candidate-btn:hover:not(:disabled) {
+            border-color: #9c8eff;
+        }
+        .candidate-btn.selected {
+            background: linear-gradient(135deg, #8676ff 0%, #6b59e6 100%);
+            border-color: #e4deff;
+            box-shadow: 0 4px 12px rgba(124, 108, 240, 0.4);
+        }
+        .result-card, .part-card {
+            background: #27273b;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 14px;
+            text-align: left;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .result-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .result-target {
+            font-size: 17px;
+            font-weight: bold;
+            color: #e2dcff;
+        }
+        .vote-pill {
+            background: #7c6cf0;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .reason-list {
+            margin: 8px 0 0 0;
+            padding-left: 0;
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .reason-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 8px 11px;
+            color: #e7e7fa;
+            font-size: 14px;
+            line-height: 1.45;
+        }
+        .part-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #b8afff;
+            margin-bottom: 6px;
+        }
+        .part-question {
+            font-size: 17px;
+            font-weight: bold;
+            color: #ffffff;
+            margin-bottom: 12px;
+            line-height: 1.45;
+        }
+        .error-text {
+            color: #ff8e8e;
+            font-size: 14px;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        .sub-note {
+            font-size: 13px;
+            color: #cfcfe6;
+            margin-top: 10px;
+            line-height: 1.45;
+        }
+        .status-done {
+            color: #a3f7bf;
+            font-weight: bold;
+            margin-top: 18px;
+            background: rgba(163, 247, 191, 0.08);
+            border: 1px solid rgba(163, 247, 191, 0.25);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .status-info {
+            color: #c7bfff;
+            font-weight: bold;
+            margin-top: 18px;
+            background: rgba(199, 191, 255, 0.08);
+            border: 1px solid rgba(199, 191, 255, 0.25);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .small-btn {
+            padding: 8px 14px;
+            font-size: 13px;
+            margin-top: 0;
+        }
+        .toast-banner {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #7c6cf0;
+            color: #ffffff;
+            padding: 11px 20px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            max-width: 90vw;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .toast-banner.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(4px);
+        }
+        .hidden {
+            display: none;
+        }
+        @media (max-width: 480px) {
+            body {
+                padding: 20px 10px 36px;
+            }
+            .box {
+                padding: 22px 15px;
+                border-radius: 16px;
+            }
+            .title-row h1 {
+                font-size: 22px;
+            }
+            .question-card {
+                font-size: 17px;
+                padding: 16px 14px;
+            }
+            .setting-row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="toastBanner" class="toast-banner"></div>
+
+    <!-- 0. 고유 ID 입장 화면 -->
+    <div id="joinArea" class="box">
+        <div class="title-row">
+            <h1>🎉 익명</h1>
+            <h1 class="highlight">이미지</h1>
+            <h1>앙케트</h1>
+        </div>
+        <p style="color: #cfcfe6;">사용할 고유 ID를 입력하고 입장하세요! (중복 불가 · 게임 중 재입장 가능)</p>
+        <input type="text" id="userIdInput" maxlength="12" placeholder="예: 별빛, 달토끼, 구름..." />
+        <button id="joinBtn">입장하기</button>
+        <p id="joinError" class="error-text hidden"></p>
+    </div>
+
+    <!-- 1. 대기실 화면 -->
+    <div id="lobbyArea" class="box hidden">
+        <div class="title-row">
+            <h1>🎉 익명</h1>
+            <h1 class="highlight">이미지</h1>
+            <h1>게임 대기실</h1>
+        </div>
+        <p>접속 인원: <strong id="countText">0</strong> / <strong id="maxCountText">10</strong>명</p>
+        <button type="button" id="copyLinkBtn" class="small-btn" style="margin-top: 8px;">🔗 초대 링크 복사하기</button>
+        <div id="playerList" class="player-list"></div>
+
+        <div class="setting-panel">
+            <div class="setting-row">
+                <label for="modeSelect"><strong>🎮 게임 모드</strong></label>
+                <select id="modeSelect" disabled>
+                    <option value="hell">🔥 헬 모드 (15초 / 20초)</option>
+                    <option value="normal" selected>🙂 일반 모드 (50초 / 90초)</option>
+                    <option value="serious">🧐 엄근진 모드 (180초 / 240초)</option>
+                </select>
+            </div>
+            <div class="setting-row">
+                <label for="maxPlayersInput"><strong>👥 최대 인원 (2~99)</strong></label>
+                <input type="number" id="maxPlayersInput" min="2" max="99" value="10" style="width: 82px; text-align: center;" disabled />
+            </div>
+            <div id="hostTransferRow" class="setting-row hidden">
+                <label for="hostTransferSelect"><strong>👑 방장 넘기기</strong></label>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <select id="hostTransferSelect"></select>
+                    <button type="button" id="transferHostBtn" class="small-btn">위임</button>
+                </div>
+            </div>
+            <div class="mode-desc" id="modeDescText">일반 모드: 질문 작성 50초 · 답변 작성 90초</div>
+        </div>
+
+        <button id="startBtn" class="hidden">게임 시작하기</button>
+        <p id="guestWaitText" class="sub-note">👑 방장이 설정을 마치고 게임을 시작할 때까지 기다려 주세요!</p>
+    </div>
+
+    <!-- 2. 질문 작성 단계 -->
+    <div id="writeArea" class="box hidden">
+        <div><span class="mode-tag" id="writeModeTag">일반 모드</span></div>
+        <div id="writeTimerBadge" class="timer-badge">⏱️ 질문 작성 남은 시간: <span id="writeTimerText">50</span>초</div>
+        <h2>✍️ 나만의 질문 1개 작성</h2>
+        <p class="sub-note">다른 사람의 질문은 보이지 않으며, 작성자는 익명으로 유지됩니다.</p>
+
+        <div id="questionFormBox">
+            <input type="text" id="questionInput" maxlength="100" placeholder="예: 가장 모험을 좋아할 것 같은 사람은?" />
+            <button id="submitQuestionBtn">질문 제출하기</button>
+        </div>
+
+        <p id="midJoinQuestionNote" class="status-info hidden">
+            ℹ️ 게임 도중 입장하여 이번 질문 작성 단계에는 참여하지 않고 다음 단계부터 함께합니다.
+        </p>
+
+        <p id="questionSubmittedMsg" class="status-done hidden">
+            ✅ 질문 제출 완료! 다른 참가자들을 기다리는 중...
+        </p>
+        <p class="sub-note">제출 현황: <strong id="qSubCountText">0</strong> / <strong id="qTotalCountText">0</strong>명</p>
+    </div>
+
+    <!-- 3. 질문 공개 & 지목 투표 + 이유 작성 단계 -->
+    <div id="voteArea" class="box hidden">
+        <div><span class="mode-tag" id="votePartTag">PART 1 / 1</span></div>
+        <div id="voteTimerBadge" class="timer-badge">⏱️ 답변 남은 시간: <span id="voteTimerText">90</span>초</div>
+        <div class="question-card" id="currentQuestionText"></div>
+
+        <div id="voteFormBox">
+            <p style="margin-bottom: 6px;"><strong>대상 선택 (자기 자신 선택 불가)</strong></p>
+            <div id="candidateList" class="candidate-grid"></div>
+
+            <textarea id="reasonInput" maxlength="120" placeholder="선택한 이유를 적어주세요! (시간 만료 시 작성 중인 내용 자동 투표)"></textarea>
+            <button id="submitVoteBtn">익명 투표 제출하기</button>
+            <p id="voteError" class="error-text hidden"></p>
+        </div>
+
+        <p id="midJoinVoteNote" class="status-info hidden">
+            ℹ️ 중간 참가자는 현재 진행 중인 질문에 참여하지 않고, 다음 질문의 답변 단계부터 참여할 수 있습니다.
+        </p>
+
+        <p id="voteDoneMsg" class="status-done hidden">
+            ✅ 투표 제출 완료! (제출 후 수정 불가) 다른 참가자들을 기다리는 중...
+        </p>
+        <p class="sub-note">투표 현황: <strong id="votedCountText">0</strong> / <strong id="voteTotalCountText">0</strong>명</p>
+    </div>
+
+    <!-- 4. 라운드별 결과 공개 화면 -->
+    <div id="roundResultArea" class="box hidden">
+        <div><span class="mode-tag" id="resultPartTag">PART 1 결과</span></div>
+        <h2>📊 익명 결과 공개</h2>
+        <div class="question-card" id="resultQuestionText"></div>
+        <div id="roundResultContainer"></div>
+        <p class="sub-note">※ 한 표도 받지 못한 사람은 표시되지 않으며, 작성자 정보는 비공개입니다.</p>
+        <button id="nextQuestionBtn" class="hidden">다음 질문으로</button>
+        <p id="resultWaitHostMsg" class="sub-note hidden">👑 방장이 다음 단계로 넘길 때까지 기다려 주세요!</p>
+    </div>
+
+    <!-- 5. 게임 종료 화면 (PART별 정리) -->
+    <div id="gameOverArea" class="box hidden">
+        <h2>🏁 게임 결과</h2>
+        <p class="sub-note">모든 질문과 답변은 익명으로 표시됩니다. (점수 및 우승자 없음)</p>
+        <div id="allPartsContainer" style="margin-top: 18px;"></div>
+        <button id="backToLobbyBtn" class="hidden">대기실로 돌아가기</button>
+        <p id="gameOverWaitHostMsg" class="sub-note hidden">👑 방장이 대기실로 돌아갈 때까지 기다려 주세요!</p>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let myUserId = '';
+        let amIHost = false;
+        let selectedTargetId = '';
+
+        const joinArea = document.getElementById('joinArea');
+        const lobbyArea = document.getElementById('lobbyArea');
+        const writeArea = document.getElementById('writeArea');
+        const voteArea = document.getElementById('voteArea');
+        const roundResultArea = document.getElementById('roundResultArea');
+        const gameOverArea = document.getElementById('gameOverArea');
+
+        function hasJoined() {
+            return Boolean(myUserId);
+        }
+
+        function showOnly(targetArea) {
+            [joinArea, lobbyArea, writeArea, voteArea, roundResultArea, gameOverArea].forEach(el => {
+                el.classList.add('hidden');
+            });
+            targetArea.classList.remove('hidden');
+        }
+
+        const toastBanner = document.getElementById('toastBanner');
+        let toastTimeout = null;
+
+        function showToast(message) {
+            toastBanner.textContent = message;
+            toastBanner.classList.add('show');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBanner.classList.remove('show');
+            }, 2800);
+        }
+
+        const userIdInput = document.getElementById('userIdInput');
+        const joinError = document.getElementById('joinError');
+
+        function tryJoin() {
+            socket.emit('joinRoom', userIdInput.value.trim());
+        }
+        document.getElementById('joinBtn').addEventListener('click', tryJoin);
+        userIdInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') tryJoin();
+        });
+
+        socket.on('joinError', (msg) => {
+            joinError.textContent = msg;
+            joinError.classList.remove('hidden');
+        });
+
+        socket.on('joinSuccess', (data) => {
+            myUserId = data.userId;
+            amIHost = data.isHost;
+            joinError.classList.add('hidden');
+            applyHostControls();
+
+            if (!data.isGameRunning && data.phase !== 'game_over') {
+                showOnly(lobbyArea);
+            }
+        });
+
+        const countText = document.getElementById('countText');
+        const maxCountText = document.getElementById('maxCountText');
+        const playerList = document.getElementById('playerList');
+        const modeSelect = document.getElementById('modeSelect');
+        const maxPlayersInput = document.getElementById('maxPlayersInput');
+        const hostTransferRow = document.getElementById('hostTransferRow');
+        const hostTransferSelect = document.getElementById('hostTransferSelect');
+        const transferHostBtn = document.getElementById('transferHostBtn');
+        const modeDescText = document.getElementById('modeDescText');
+        const startBtn = document.getElementById('startBtn');
+        const guestWaitText = document.getElementById('guestWaitText');
+        const nextQuestionBtn = document.getElementById('nextQuestionBtn');
+        const resultWaitHostMsg = document.getElementById('resultWaitHostMsg');
+        const backToLobbyBtn = document.getElementById('backToLobbyBtn');
+        const gameOverWaitHostMsg = document.getElementById('gameOverWaitHostMsg');
+
+        function applyHostControls() {
+            modeSelect.disabled = !amIHost;
+            maxPlayersInput.disabled = !amIHost;
+            if (amIHost) {
+                startBtn.classList.remove('hidden');
+                guestWaitText.classList.add('hidden');
+                nextQuestionBtn.classList.remove('hidden');
+                resultWaitHostMsg.classList.add('hidden');
+                backToLobbyBtn.classList.remove('hidden');
+                gameOverWaitHostMsg.classList.add('hidden');
+                hostTransferRow.classList.remove('hidden');
+            } else {
+                startBtn.classList.add('hidden');
+                guestWaitText.classList.remove('hidden');
+                nextQuestionBtn.classList.add('hidden');
+                resultWaitHostMsg.classList.remove('hidden');
+                backToLobbyBtn.classList.add('hidden');
+                gameOverWaitHostMsg.classList.remove('hidden');
+                hostTransferRow.classList.add('hidden');
+            }
+        }
+
+        function refreshHostTransferOptions(activePlayers) {
+            const others = activePlayers.filter(p => p.userId !== myUserId);
+            hostTransferSelect.innerHTML = '';
+            others.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.userId;
+                opt.textContent = p.userId;
+                hostTransferSelect.appendChild(opt);
+            });
+            transferHostBtn.disabled = others.length === 0;
+        }
+
+        transferHostBtn.addEventListener('click', () => {
+            if (!amIHost) return;
+            const targetId = hostTransferSelect.value;
+            if (!targetId) return;
+            socket.emit('transferHost', targetId);
+        });
+
+        socket.on('hostChanged', (data) => {
+            if (!hasJoined()) return;
+            if (data.newHostId === myUserId) {
+                showToast(
+                    data.reason === 'disconnect'
+                        ? '👑 이전 방장이 나가서 방장 권한이 자동으로 넘어왔어요!'
+                        : '👑 방장 권한을 넘겨받았어요!'
+                );
+            } else {
+                showToast(`👑 현재 방장이 '${data.newHostId}' 님으로 변경되었어요.`);
+            }
+        });
+
+        socket.on('lobbyState', (data) => {
+            countText.textContent = data.players.length;
+            maxCountText.textContent = data.settings.maxPlayers;
+            modeSelect.value = data.settings.mode;
+            maxPlayersInput.value = data.settings.maxPlayers;
+            modeDescText.textContent = `${data.modeInfo.name}: 질문 작성 ${data.modeInfo.qTime}초 · 답변 작성 ${data.modeInfo.aTime}초`;
+
+            const me = data.players.find(p => p.userId === myUserId);
+            if (me) {
+                amIHost = me.isHost;
+                applyHostControls();
+            }
+
+            refreshHostTransferOptions(data.players);
+
+            playerList.innerHTML = '';
+            data.players.forEach(p => {
+                const badge = document.createElement('span');
+                badge.className = 'player-badge' + (p.userId === myUserId ? ' me' : '');
+                badge.textContent = (p.isHost ? '👑 ' : '') + p.userId + (p.userId === myUserId ? ' (나)' : '');
+                playerList.appendChild(badge);
+            });
+        });
+
+        modeSelect.addEventListener('change', () => {
+            socket.emit('updateSettings', { mode: modeSelect.value });
+        });
+        maxPlayersInput.addEventListener('change', () => {
+            socket.emit('updateSettings', { maxPlayers: maxPlayersInput.value });
+        });
+        startBtn.addEventListener('click', () => {
+            socket.emit('startGame');
+        });
+        socket.on('lobbyAlert', (msg) => {
+            if (!hasJoined()) return;
+            showToast(msg);
+        });
+
+        socket.on('returnedToLobby', () => {
+            if (!hasJoined()) return;
+            showOnly(lobbyArea);
+            applyHostControls();
+        });
+
+        const writeModeTag = document.getElementById('writeModeTag');
+        const writeTimerBadge = document.getElementById('writeTimerBadge');
+        const writeTimerText = document.getElementById('writeTimerText');
+        const questionInput = document.getElementById('questionInput');
+        const questionFormBox = document.getElementById('questionFormBox');
+        const midJoinQuestionNote = document.getElementById('midJoinQuestionNote');
+        const questionSubmittedMsg = document.getElementById('questionSubmittedMsg');
+        const qSubCountText = document.getElementById('qSubCountText');
+        const qTotalCountText = document.getElementById('qTotalCountText');
+
+        const votePartTag = document.getElementById('votePartTag');
+        const voteTimerBadge = document.getElementById('voteTimerBadge');
+        const voteTimerText = document.getElementById('voteTimerText');
+        const currentQuestionText = document.getElementById('currentQuestionText');
+        const candidateList = document.getElementById('candidateList');
+        const reasonInput = document.getElementById('reasonInput');
+        const voteFormBox = document.getElementById('voteFormBox');
+        const midJoinVoteNote = document.getElementById('midJoinVoteNote');
+        const voteDoneMsg = document.getElementById('voteDoneMsg');
+        const voteError = document.getElementById('voteError');
+        const votedCountText = document.getElementById('votedCountText');
+        const voteTotalCountText = document.getElementById('voteTotalCountText');
+
+        function updateTimerUrgency(time) {
+            const isUrgent = typeof time === 'number' && time > 0 && time <= 10;
+            writeTimerBadge.classList.toggle('urgent', isUrgent);
+            voteTimerBadge.classList.toggle('urgent', isUrgent);
+        }
+
+        socket.on('roundStarted', (data) => {
+            if (!hasJoined()) return;
+            showOnly(writeArea);
+            writeModeTag.textContent = data.modeName;
+            writeTimerText.textContent = data.timeLeft;
+            updateTimerUrgency(data.timeLeft);
+            qSubCountText.textContent = '0';
+            qTotalCountText.textContent = data.totalPlayers;
+            questionInput.value = '';
+
+            questionFormBox.classList.add('hidden');
+            midJoinQuestionNote.classList.add('hidden');
+            questionSubmittedMsg.classList.add('hidden');
+
+            if (data.canWriteQuestion === false) {
+                midJoinQuestionNote.classList.remove('hidden');
+            } else if (data.alreadySubmitted) {
+                questionSubmittedMsg.classList.remove('hidden');
+            } else {
+                questionFormBox.classList.remove('hidden');
+            }
+        });
+
+        function sendQuestion() {
+            const q = questionInput.value.trim();
+            if (!q) return showToast('질문을 먼저 적어주세요!');
+            socket.emit('submitQuestion', q);
+            questionFormBox.classList.add('hidden');
+            questionSubmittedMsg.classList.remove('hidden');
+        }
+        document.getElementById('submitQuestionBtn').addEventListener('click', sendQuestion);
+        questionInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendQuestion();
+        });
+
+        socket.on('updateSubmittedCount', (data) => {
+            qSubCountText.textContent = data.submitted;
+            qTotalCountText.textContent = data.total;
+        });
+
+        function syncDraftToServer() {
+            socket.emit('updateVoteDraft', {
+                targetId: selectedTargetId,
+                reason: reasonInput.value
+            });
+        }
+
+        reasonInput.addEventListener('input', syncDraftToServer);
+
+        socket.on('answerPhaseStarted', (data) => {
+            if (!hasJoined()) return;
+            showOnly(voteArea);
+
+            const previousTarget = data.preserveDraft ? selectedTargetId : '';
+            const previousReason = data.preserveDraft ? reasonInput.value : '';
+
+            selectedTargetId = '';
+            votePartTag.textContent = `PART ${data.partNumber} / ${data.totalParts} · ${data.modeName}`;
+            voteTimerText.textContent = data.timeLeft;
+            updateTimerUrgency(data.timeLeft);
+            currentQuestionText.textContent = 'Q. ' + data.question;
+            reasonInput.value = data.preserveDraft ? previousReason : '';
+            voteError.classList.add('hidden');
+
+            voteFormBox.classList.add('hidden');
+            midJoinVoteNote.classList.add('hidden');
+            voteDoneMsg.classList.add('hidden');
+
+            if (data.alreadyVoted) {
+                voteDoneMsg.classList.remove('hidden');
+            } else if (data.waitingNextPart || data.canVote === false) {
+                const startPart = data.eligiblePartNumber || (data.partNumber + 1);
+                midJoinVoteNote.textContent = `ℹ️ 중간 참가자는 현재 질문에 참여하지 않고, PART ${startPart}부터 투표에 참여할 수 있어요.`;
+                midJoinVoteNote.classList.remove('hidden');
+            } else {
+                voteFormBox.classList.remove('hidden');
+            }
+
+            candidateList.innerHTML = '';
+            const targets = data.activePlayers.filter(id => id !== myUserId);
+            if (targets.length === 0) {
+                candidateList.innerHTML = '<span class="sub-note">투표할 수 있는 다른 참가자가 없어요.</span>';
+                return;
+            }
+
+            targets.forEach(targetId => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'candidate-btn';
+                btn.textContent = targetId;
+                if (previousTarget === targetId) {
+                    selectedTargetId = targetId;
+                    btn.classList.add('selected');
+                }
+                btn.addEventListener('click', () => {
+                    selectedTargetId = targetId;
+                    document.querySelectorAll('.candidate-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    voteError.classList.add('hidden');
+                    syncDraftToServer();
+                });
+                candidateList.appendChild(btn);
+            });
+
+            if (data.preserveDraft && (selectedTargetId || reasonInput.value)) {
+                syncDraftToServer();
+            }
+        });
+
+        document.getElementById('submitVoteBtn').addEventListener('click', () => {
+            if (!selectedTargetId) {
+                voteError.textContent = '투표할 대상 ID를 먼저 선택해 주세요!';
+                voteError.classList.remove('hidden');
+                return;
+            }
+            socket.emit('submitVote', {
+                targetId: selectedTargetId,
+                reason: reasonInput.value.trim()
+            });
+        });
+
+        socket.on('voteError', (msg) => {
+            voteError.textContent = msg;
+            voteError.classList.remove('hidden');
+        });
+
+        socket.on('voteAccepted', () => {
+            voteFormBox.classList.add('hidden');
+            voteDoneMsg.classList.remove('hidden');
+        });
+
+        socket.on('updateVoteCount', (data) => {
+            votedCountText.textContent = data.voted;
+            voteTotalCountText.textContent = data.total;
+        });
+
+        socket.on('timerTick', (time) => {
+            writeTimerText.textContent = time;
+            voteTimerText.textContent = time;
+            updateTimerUrgency(time);
+        });
+
+        const resultPartTag = document.getElementById('resultPartTag');
+        const resultQuestionText = document.getElementById('resultQuestionText');
+        const roundResultContainer = document.getElementById('roundResultContainer');
+
+        function createResultCardElement(item, compact = false) {
+            const card = document.createElement('div');
+            card.className = 'result-card';
+            if (compact) {
+                card.style.marginBottom = '10px';
+                card.style.background = 'rgba(255, 255, 255, 0.03)';
+            }
+
+            const headerRow = document.createElement('div');
+            headerRow.className = 'result-header-row';
+
+            const targetEl = document.createElement('div');
+            targetEl.className = 'result-target';
+            if (compact) targetEl.style.fontSize = '15px';
+            targetEl.textContent = `선택된 ID: ${item.targetId}`;
+
+            const pill = document.createElement('span');
+            pill.className = 'vote-pill';
+            pill.textContent = `${item.count}표`;
+
+            headerRow.appendChild(targetEl);
+            headerRow.appendChild(pill);
+            card.appendChild(headerRow);
+
+            const ul = document.createElement('ul');
+            ul.className = 'reason-list';
+            item.reasons.forEach(r => {
+                const li = document.createElement('li');
+                li.className = 'reason-item';
+                li.textContent = `💬 ${r}`;
+                ul.appendChild(li);
+            });
+            card.appendChild(ul);
+            return card;
+        }
+
+        function renderResultCards(container, results) {
+            container.innerHTML = '';
+            if (!results || results.length === 0) {
+                container.innerHTML = '<div class="result-card"><p style="margin:0; color:#cfcfe6;">이번 질문에는 득표한 사람이 없어요.</p></div>';
+                return;
+            }
+            results.forEach(item => {
+                container.appendChild(createResultCardElement(item, false));
+            });
+        }
+
+        socket.on('roundResultPublished', (data) => {
+            if (!hasJoined()) return;
+            showOnly(roundResultArea);
+            updateTimerUrgency(999);
+            resultPartTag.textContent = `PART ${data.partNumber} / ${data.totalParts} 결과`;
+            resultQuestionText.textContent = 'Q. ' + data.question;
+            renderResultCards(roundResultContainer, data.results);
+            nextQuestionBtn.textContent = data.partNumber < data.totalParts ? '다음 질문으로' : '최종 게임 결과 보기';
+            applyHostControls();
+        });
+
+        nextQuestionBtn.addEventListener('click', () => {
+            socket.emit('nextQuestion');
+        });
+
+        const allPartsContainer = document.getElementById('allPartsContainer');
+
+        socket.on('gameEnded', (data) => {
+            if (!hasJoined()) return;
+            showOnly(gameOverArea);
+            updateTimerUrgency(999);
+            allPartsContainer.innerHTML = '';
+
+            if (!data.parts || data.parts.length === 0) {
+                allPartsContainer.innerHTML = '<div class="part-card"><p style="margin:0;">진행된 질문이 없습니다.</p></div>';
+            } else {
+                data.parts.forEach(part => {
+                    const partBox = document.createElement('div');
+                    partBox.className = 'part-card';
+
+                    const partTitle = document.createElement('div');
+                    partTitle.className = 'part-title';
+                    partTitle.textContent = `PART ${part.partNumber}`;
+                    partBox.appendChild(partTitle);
+
+                    const partQ = document.createElement('div');
+                    partQ.className = 'part-question';
+                    partQ.textContent = `Q. ${part.question}`;
+                    partBox.appendChild(partQ);
+
+                    if (!part.results || part.results.length === 0) {
+                        const emptyNote = document.createElement('p');
+                        emptyNote.className = 'sub-note';
+                        emptyNote.style.margin = '0';
+                        emptyNote.textContent = '득표 기록 없음';
+                        partBox.appendChild(emptyNote);
+                    } else {
+                        part.results.forEach(res => {
+                            partBox.appendChild(createResultCardElement(res, true));
+                        });
+                    }
+
+                    allPartsContainer.appendChild(partBox);
+                });
+            }
+
+            applyHostControls();
+        });
+
+        backToLobbyBtn.addEventListener('click', () => {
+            if (!amIHost) return;
+            socket.emit('backToLobby');
+        });
+        
+        const copyLinkBtn = document.getElementById('copyLinkBtn');
+        copyLinkBtn.addEventListener('click', async () => {
+            const shareUrl = window.location.href;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(shareUrl);
+                } else {
+                    const tempInput = document.createElement('input');
+                    tempInput.value = shareUrl;
+                    document.body.appendChild(tempInput);
+                    tempInput.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempInput);
+                }
+                showToast('🔗 초대 링크가 복사되었어요! 친구들에게 보내보세요.');
+            } catch (err) {
+                showToast('주소를 직접 복사해 주세요: ' + shareUrl);
+            }
+        });
+    </script>
+</body>
+</html>
