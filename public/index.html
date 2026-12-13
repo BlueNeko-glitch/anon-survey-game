@@ -231,17 +231,42 @@
             text-align: left;
             border: 1px solid rgba(255, 255, 255, 0.06);
         }
+        .result-card.top-winner {
+            background: linear-gradient(145deg, rgba(255, 212, 71, 0.22), rgba(255, 159, 28, 0.14));
+            border: 2.5px solid #ffd447;
+            box-shadow: 0 8px 26px rgba(255, 212, 71, 0.28);
+            transform: scale(1.01);
+        }
         .result-header-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
             margin-bottom: 10px;
+            flex-wrap: wrap;
         }
         .result-target {
             font-size: 17px;
             font-weight: bold;
             color: #e2dcff;
+        }
+        .result-card.top-winner .result-target {
+            color: #ffe885;
+            font-size: 19px;
+        }
+        .badge-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .top-badge {
+            background: linear-gradient(135deg, #ffd447 0%, #ff9f1c 100%);
+            color: #231d0c;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
         }
         .vote-pill {
             background: #7c6cf0;
@@ -251,6 +276,10 @@
             padding: 4px 10px;
             border-radius: 999px;
             white-space: nowrap;
+        }
+        .result-card.top-winner .vote-pill {
+            background: #ff9f1c;
+            color: #231d0c;
         }
         .reason-list {
             margin: 8px 0 0 0;
@@ -369,12 +398,11 @@
 <body>
     <div id="toastBanner" class="toast-banner"></div>
 
-    <!-- 0. 고유 ID 입장 화면 -->
     <div id="joinArea" class="box">
         <div class="title-row">
             <h1>🎉 익명</h1>
             <h1 class="highlight">이미지</h1>
-            <h1>게임</h1>
+            <h1>앙케트</h1>
         </div>
         <p style="color: #cfcfe6;">사용할 고유 ID를 입력하고 입장하세요! (중복 불가 · 게임 중 재입장 가능)</p>
         <input type="text" id="userIdInput" maxlength="12" placeholder="예: 별빛, 달토끼, 구름..." />
@@ -382,7 +410,6 @@
         <p id="joinError" class="error-text hidden"></p>
     </div>
 
-    <!-- 1. 대기실 화면 -->
     <div id="lobbyArea" class="box hidden">
         <div class="title-row">
             <h1>🎉 익명</h1>
@@ -390,7 +417,7 @@
             <h1>게임 대기실</h1>
         </div>
         <p>접속 인원: <strong id="countText">0</strong> / <strong id="maxCountText">10</strong>명</p>
-        <button type="button" id="copyLinkBtn" class="small-btn" style="margin-top: 8px;">🔗 초대 링크 복사하기</button>
+        <button type="button" id="copyLinkBtn" class="small-btn" style="margin-top: 4px;">🔗 초대 링크 복사하기</button>
         <div id="playerList" class="player-list"></div>
 
         <div class="setting-panel">
@@ -420,7 +447,6 @@
         <p id="guestWaitText" class="sub-note">👑 방장이 설정을 마치고 게임을 시작할 때까지 기다려 주세요!</p>
     </div>
 
-    <!-- 2. 질문 작성 단계 -->
     <div id="writeArea" class="box hidden">
         <div><span class="mode-tag" id="writeModeTag">일반 모드</span></div>
         <div id="writeTimerBadge" class="timer-badge">⏱️ 질문 작성 남은 시간: <span id="writeTimerText">50</span>초</div>
@@ -442,7 +468,6 @@
         <p class="sub-note">제출 현황: <strong id="qSubCountText">0</strong> / <strong id="qTotalCountText">0</strong>명</p>
     </div>
 
-    <!-- 3. 질문 공개 & 지목 투표 + 이유 작성 단계 -->
     <div id="voteArea" class="box hidden">
         <div><span class="mode-tag" id="votePartTag">PART 1 / 1</span></div>
         <div id="voteTimerBadge" class="timer-badge">⏱️ 답변 남은 시간: <span id="voteTimerText">90</span>초</div>
@@ -467,7 +492,6 @@
         <p class="sub-note">투표 현황: <strong id="votedCountText">0</strong> / <strong id="voteTotalCountText">0</strong>명</p>
     </div>
 
-    <!-- 4. 라운드별 결과 공개 화면 -->
     <div id="roundResultArea" class="box hidden">
         <div><span class="mode-tag" id="resultPartTag">PART 1 결과</span></div>
         <h2>📊 익명 결과 공개</h2>
@@ -478,7 +502,6 @@
         <p id="resultWaitHostMsg" class="sub-note hidden">👑 방장이 다음 단계로 넘길 때까지 기다려 주세요!</p>
     </div>
 
-    <!-- 5. 게임 종료 화면 (PART별 정리) -->
     <div id="gameOverArea" class="box hidden">
         <h2>🏁 게임 결과</h2>
         <p class="sub-note">모든 질문과 답변은 익명으로 표시됩니다. (점수 및 우승자 없음)</p>
@@ -842,10 +865,12 @@
 
         function createResultCardElement(item, compact = false) {
             const card = document.createElement('div');
-            card.className = 'result-card';
+            card.className = 'result-card' + (item.isTopVoted ? ' top-winner' : '');
             if (compact) {
                 card.style.marginBottom = '10px';
-                card.style.background = 'rgba(255, 255, 255, 0.03)';
+                if (!item.isTopVoted) {
+                    card.style.background = 'rgba(255, 255, 255, 0.03)';
+                }
             }
 
             const headerRow = document.createElement('div');
@@ -853,15 +878,26 @@
 
             const targetEl = document.createElement('div');
             targetEl.className = 'result-target';
-            if (compact) targetEl.style.fontSize = '15px';
+            if (compact && !item.isTopVoted) targetEl.style.fontSize = '15px';
             targetEl.textContent = `선택된 ID: ${item.targetId}`;
+
+            const badgeGroup = document.createElement('div');
+            badgeGroup.className = 'badge-group';
+
+            if (item.isTopVoted) {
+                const topBadge = document.createElement('span');
+                topBadge.className = 'top-badge';
+                topBadge.textContent = '👑 최다 득표';
+                badgeGroup.appendChild(topBadge);
+            }
 
             const pill = document.createElement('span');
             pill.className = 'vote-pill';
             pill.textContent = `${item.count}표`;
+            badgeGroup.appendChild(pill);
 
             headerRow.appendChild(targetEl);
-            headerRow.appendChild(pill);
+            headerRow.appendChild(badgeGroup);
             card.appendChild(headerRow);
 
             const ul = document.createElement('ul');
@@ -950,7 +986,7 @@
             if (!amIHost) return;
             socket.emit('backToLobby');
         });
-        
+
         const copyLinkBtn = document.getElementById('copyLinkBtn');
         copyLinkBtn.addEventListener('click', async () => {
             const shareUrl = window.location.href;
