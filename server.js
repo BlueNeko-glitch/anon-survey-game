@@ -40,6 +40,15 @@ let draftVotes = new Map();
 let timerInterval = null;
 let timeLeft = 0;
 
+function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+}
+
 // 지정된 음슴체 변환 대상 어미/표현만 변환하고 그 외에는 원문 유지
 function toEumseumche(rawText) {
     let text = (rawText || '').trim();
@@ -49,8 +58,19 @@ function toEumseumche(rawText) {
     text = text.replace(/[.!?~]+$/g, '').trim();
     if (!text) return '이유 없음';
 
+    // '~은데'로 끝나는 표현은 변환하지 않고 그대로 유지
+    if (/은데$/.test(text)) {
+        return text;
+    }
+
     // 긴 구문 및 특정 어미 우선 매칭 (임의 글자 받침 강제 부착 제거)
     const exactRules = [
+        // '~여워 / ~여움' 계열
+        [/여워요$/g, '여움'],
+        [/여워$/g, '여움'],
+        [/여워서요$/g, '여움'],
+        [/여워서$/g, '여움'],
+
         // '~보여 / ~보임' 계열
         [/할 거 같아 보여요$/g, '할 것 같아 보임'],
         [/될 거 같아 보여요$/g, '될 것 같아 보임'],
@@ -162,15 +182,6 @@ function toEumseumche(rawText) {
     return text.trim() || '이유 없음';
 }
 
-function shuffleArray(arr) {
-    const copy = [...arr];
-    for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-}
-
 function getActivePlayers() {
     return players.filter(p => p.active);
 }
@@ -217,7 +228,6 @@ function returnToLobbyCleanly() {
     draftVotes = new Map();
     reservedIds.clear();
 
-    // 오프라인 잔존 기록 제거 및 활성 인원 상태 초기화
     players = players.filter(p => p.active);
     players.forEach(p => {
         p.joinedMidGame = false;
@@ -258,9 +268,19 @@ function buildRoundResult(questionObj, voteMap) {
         entry.reasons.push(toEumseumche(vote.reason));
     }
 
-    const results = Array.from(tallyMap.values())
+    const sortedList = Array.from(tallyMap.values())
         .filter(item => item.count > 0)
         .sort((a, b) => b.count - a.count);
+
+    const maxVotes = sortedList.length > 0 ? sortedList[0].count : 0;
+
+    // 이유(답변) 노출 순서와 최다 득표자 표시 플래그 구성
+    const results = sortedList.map(item => ({
+        targetId: item.targetId,
+        count: item.count,
+        isTopVoted: maxVotes > 0 && item.count === maxVotes,
+        reasons: shuffleArray(item.reasons)
+    }));
 
     return {
         partNumber: currentQuestionIndex + 1,
@@ -353,6 +373,7 @@ function finishQuestionPhase() {
     clearGameTimer();
     if (phase !== 'question_write') return;
 
+    // 제출된 질문 순서를 확실하게 랜덤으로 섞음
     shuffledQuestions = shuffleArray(submittedQuestions);
     votesByPart = shuffledQuestions.map(() => new Map());
     currentQuestionIndex = 0;
@@ -388,7 +409,6 @@ function startQuestionRound() {
     draftVotes = new Map();
     timeLeft = MODES[roomSettings.mode].qTime;
 
-    // 새 판 시작 시 오프라인 인원 기록 정리
     players = players.filter(p => p.active);
     const activeList = getActivePlayers();
 
@@ -420,7 +440,6 @@ function startQuestionRound() {
 io.on('connection', (socket) => {
     console.log('소켓 연결됨:', socket.id);
 
-    // 방에 아무도 없는 상태면 이전 판 흔적을 완전히 비움
     if (getActivePlayers().length === 0 && players.length > 0) {
         resetRoomCompletely();
     }
@@ -445,7 +464,6 @@ io.on('connection', (socket) => {
             return socket.emit('joinError', '이미 접속 중인 ID예요! 다른 ID를 입력해 주세요.');
         }
 
-        // 이전 판에서 사용된 ID가 남아 있는 경우 차단
         if (reservedIds.has(userId) && !existingPlayer) {
             return socket.emit('joinError', '이번 판에서 이미 예약된 ID예요! 다른 ID를 입력해 주세요.');
         }
@@ -499,7 +517,6 @@ io.on('connection', (socket) => {
 
         broadcastLobbyState();
 
-        // 투표 단계에서 재입장한 경우 다른 사람들에게도 활성 후보 목록 갱신 전달
         if (phase === 'answer_vote' && shuffledQuestions[currentQuestionIndex]) {
             const currentQ = shuffledQuestions[currentQuestionIndex];
             const activeIds = getActivePlayers().map(ap => ap.userId);
@@ -550,7 +567,6 @@ io.on('connection', (socket) => {
         }
     });
 
-    // 방장 권한을 원하는 활성 참가자에게 넘기기
     socket.on('transferHost', (targetUserId) => {
         const me = players.find(p => p.socketId === socket.id && p.active);
         if (!me || !me.isHost) return;
@@ -598,7 +614,6 @@ io.on('connection', (socket) => {
         startQuestionRound();
     });
 
-    // 방장 전용 대기실 복귀
     socket.on('backToLobby', () => {
         const me = players.find(p => p.socketId === socket.id && p.active);
         if (!me || !me.isHost) return;
@@ -632,7 +647,6 @@ io.on('connection', (socket) => {
         }
     });
 
-    // 투표 화면에서 대상/이유 입력 중 실시간 초안 저장 (시간 종료 시 자동 제출용)
     socket.on('updateVoteDraft', (payload) => {
         if (phase !== 'answer_vote') return;
         const me = players.find(p => p.socketId === socket.id && p.active);
@@ -714,7 +728,7 @@ io.on('connection', (socket) => {
             players = players.filter(p => p.active);
         }
 
-       if (player.isHost) {
+        if (player.isHost) {
             player.isHost = false;
             const nextHost = getActivePlayers()[0];
             if (nextHost) {
@@ -725,9 +739,9 @@ io.on('connection', (socket) => {
                 });
             }
         }
+
         const activeList = getActivePlayers();
 
-        // 모두 퇴장한 경우 방 초기화
         if (activeList.length === 0) {
             resetRoomCompletely();
             return;
